@@ -268,10 +268,13 @@ theorem mem_gradedPiece_iff {p : ℤ} {x : AssociatedGraded F h1} :
     x ∈ gradedPiece F h1 p ↔ ∃ b : F p, symbol F h1 p b = x :=
   Iff.rfl
 
-/-- The total symbol of an element of `F p` lies in the degree `p` graded piece. -/
-theorem totalSymbol_mem_gradedPiece {p : ℤ} {b : B} (h : b ∈ F p) :
-    totalSymbol F h1 p b ∈ gradedPiece F h1 p :=
-  (mem_gradedPiece_iff h1).mpr ⟨⟨b, h⟩, (totalSymbol_of_mem h1 h).symm⟩
+/-- A degree `p` total symbol lies in the degree `p` graded piece. -/
+theorem totalSymbol_mem_gradedPiece (p : ℤ) (b : B) :
+    totalSymbol F h1 p b ∈ gradedPiece F h1 p := by
+  by_cases h : b ∈ F p
+  · exact (mem_gradedPiece_iff h1).mpr ⟨⟨b, h⟩, (totalSymbol_of_mem h1 h).symm⟩
+  · rw [totalSymbol_of_notMem h1 h]
+    exact zero_mem _
 
 instance : SetLike.GradedMonoid (gradedPiece F h1) where
   one_mem := ⟨⟨1, SetLike.one_mem_graded F⟩, symbol_zero_one h1⟩

@@ -637,13 +637,13 @@ def toDegreeAssociatedGradedHom :
   liftGraded P.homogeneousPart (relations_symbols hP)
     (fun i => by
       rw [gE]
-      exact totalSymbol_mem_gradedPiece _ (e_mem_degreeFiltration i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
     (fun r i => by
       rw [gY_mul_gE]
-      exact totalSymbol_mem_gradedPiece _ (y_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
     (fun r i => by
       rw [gPsi_mul_gE]
-      exact totalSymbol_mem_gradedPiece _ (psi_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
 
 /-- The underlying algebra homomorphism of the bundled graded comparison. -/
 @[simp]

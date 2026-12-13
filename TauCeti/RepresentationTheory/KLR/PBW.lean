@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.Length
+public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 public import TauCeti.RepresentationTheory.KLR.PolynomialNilCoxeter
 public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Spanning
@@ -80,42 +82,33 @@ section IntegerFiltration
 /-- The crossing filtration indexed by the integers: the `m`-th piece of the crossing filtration
 in degree `m ≥ 0`, and zero in negative degrees. -/
 def crossingFiltrationInt (p : ℤ) : Submodule k (QuiverHeckeAlgebra P n) :=
-  if p < 0 then ⊥ else crossingFiltration P n p.toNat
+  Graded.extendByZero (crossingFiltration P n) p
 
 variable {P n}
 
 /-- In nonnegative degrees, the integer crossing filtration is the crossing filtration. -/
 @[simp]
 theorem crossingFiltrationInt_natCast (m : ℕ) :
-    crossingFiltrationInt P n m = crossingFiltration P n m := by
-  simp [crossingFiltrationInt]
+    crossingFiltrationInt P n m = crossingFiltration P n m :=
+  Graded.extendByZero_natCast _ m
 
 /-- In negative degrees, the integer crossing filtration vanishes. -/
-theorem crossingFiltrationInt_of_neg {p : ℤ} (hp : p < 0) : crossingFiltrationInt P n p = ⊥ := by
-  simp [crossingFiltrationInt, hp]
+theorem crossingFiltrationInt_of_neg {p : ℤ} (hp : p < 0) : crossingFiltrationInt P n p = ⊥ :=
+  Graded.extendByZero_of_neg _ hp
 
 /-- An element with at most `m` crossings lies in every degree `p ≥ m` of the integer crossing
 filtration. -/
 theorem mem_crossingFiltrationInt_of_mem {m : ℕ} {p : ℤ} (hp : (m : ℤ) ≤ p)
     {a : QuiverHeckeAlgebra P n} (ha : a ∈ crossingFiltration P n m) :
     a ∈ crossingFiltrationInt P n p := by
-  simp only [crossingFiltrationInt, show ¬p < 0 by omega, ↓reduceIte]
-  exact crossingFiltration_mono (by omega) ha
+  lift p to ℕ using (Nat.cast_nonneg m).trans hp
+  rw [crossingFiltrationInt_natCast]
+  exact crossingFiltration_mono (by exact_mod_cast hp) ha
 
 /-- The integer crossing filtration is multiplicative and contains the unit in degree zero. -/
 instance : SetLike.GradedMonoid (crossingFiltrationInt P n) where
   one_mem := mem_crossingFiltrationInt_of_mem (m := 0) le_rfl one_mem_crossingFiltration
-  mul_mem p q a b ha hb := by
-    rcases lt_or_ge p 0 with hp | hp
-    · rw [crossingFiltrationInt_of_neg hp, Submodule.mem_bot] at ha
-      simp [ha]
-    rcases lt_or_ge q 0 with hq | hq
-    · rw [crossingFiltrationInt_of_neg hq, Submodule.mem_bot] at hb
-      simp [hb]
-    lift p to ℕ using hp
-    lift q to ℕ using hq
-    rw [crossingFiltrationInt_natCast] at ha hb
-    exact mem_crossingFiltrationInt_of_mem (by push_cast; rfl) (mul_mem_crossingFiltration ha hb)
+  mul_mem _ _ _ _ ha hb := Graded.mul_mem_extendByZero mul_mem_crossingFiltration ha hb
 
 /-- The unit lies in degree one, so the Rees algebra of the integer crossing filtration
 contains its parameter. -/
@@ -187,15 +180,14 @@ theorem psi_prod_mul_polynomialFamilyMap_sub_mem_crossingFiltrationInt
         ← mul_assoc (psi r) (polynomialFamilyMap _ _ g), hstep]
       noncomm_ring
     rw [hsplit]
+    rw [List.length_cons, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
     refine sub_mem ?_ ?_
-    · convert SetLike.mul_mem_graded (mem_crossingFiltrationInt_of_mem (m := 1) le_rfl
-        (psi_mem_crossingFiltration (P := P) r)) (ih f) using 2
-      simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-      ring
-    · convert SetLike.mul_mem_graded (polynomialFamilyMap_mem_crossingFiltrationInt c)
-        (psi_prod_mem_crossingFiltrationInt (P := P) ω) using 2
-      simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-      ring
+    · simpa only [Nat.cast_one, add_comm (1 : ℤ), sub_add_cancel] using SetLike.mul_mem_graded
+        (mem_crossingFiltrationInt_of_mem (m := 1) le_rfl (psi_mem_crossingFiltration (P := P) r))
+        (ih f)
+    · simpa only [zero_add] using SetLike.mul_mem_graded
+        (polynomialFamilyMap_mem_crossingFiltrationInt c)
+        (psi_prod_mem_crossingFiltrationInt (P := P) ω)
 
 private theorem psi_prod_mem_crossingFiltrationInt_of_not_isReduced {ω : List (Fin (n - 1))}
     (hω : ¬(permCoxeterSystem n).IsReduced ω) :
@@ -220,22 +212,6 @@ private theorem psi_prod_sub_psi_prod_mem_crossingFiltrationInt {ω ω' : List (
 end Straightening
 
 section Comparison
-
-/-- A chosen reduced word for each permutation. -/
-private def reducedWord (w : Equiv.Perm (Fin n)) : List (Fin (n - 1)) :=
-  Classical.choose ((permCoxeterSystem n).exists_isReduced w)
-
-private theorem isReduced_reducedWord (w : Equiv.Perm (Fin n)) :
-    (permCoxeterSystem n).IsReduced (reducedWord w) :=
-  (Classical.choose_spec ((permCoxeterSystem n).exists_isReduced w)).1
-
-private theorem wordProd_reducedWord (w : Equiv.Perm (Fin n)) :
-    (permCoxeterSystem n).wordProd (reducedWord w) = w :=
-  (Classical.choose_spec ((permCoxeterSystem n).exists_isReduced w)).2.symm
-
-private theorem length_reducedWord (w : Equiv.Perm (Fin n)) :
-    (reducedWord w).length = (permCoxeterSystem n).length w := by
-  rw [← (isReduced_reducedWord w).eq, wordProd_reducedWord]
 
 variable (P n) in
 /-- The symbols of the polynomial families in degree zero. -/
@@ -264,13 +240,13 @@ variable (P n) in
 /-- The symbol of the crossing product along the chosen reduced word of `w`, in degree `ℓ(w)`. -/
 private def crossingSymbol (w : Equiv.Perm (Fin n)) : CrossingAssociatedGraded P n :=
   totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length w)
-    ((reducedWord w).map (psi (P := P))).prod
+    (((permCoxeterSystem n).reducedWord w).map (psi (P := P))).prod
 
 private theorem psi_prod_reducedWord_mem (w : Equiv.Perm (Fin n)) :
-    ((reducedWord w).map (psi (P := P))).prod ∈
+    (((permCoxeterSystem n).reducedWord w).map (psi (P := P))).prod ∈
       crossingFiltrationInt P n ((permCoxeterSystem n).length w) := by
-  have h := psi_prod_mem_crossingFiltrationInt (P := P) (reducedWord w)
-  rwa [length_reducedWord] at h
+  have h := psi_prod_mem_crossingFiltrationInt (P := P) ((permCoxeterSystem n).reducedWord w)
+  rwa [CoxeterSystem.length_reducedWord] at h
 
 /-- The crossing symbol can be computed along any reduced word. -/
 private theorem crossingSymbol_eq {ω : List (Fin (n - 1))}
@@ -279,11 +255,13 @@ private theorem crossingSymbol_eq {ω : List (Fin (n - 1))}
       totalSymbol _ one_mem_crossingFiltrationInt_one ω.length (ω.map (psi (P := P))).prod := by
   set w := (permCoxeterSystem n).wordProd ω
   have hℓ : (permCoxeterSystem n).length w = ω.length := hω.eq
-  have hlen : (reducedWord w).length = ω.length := by rw [length_reducedWord, hℓ]
+  have hlen : ((permCoxeterSystem n).reducedWord w).length = ω.length := by
+    rw [CoxeterSystem.length_reducedWord, hℓ]
   rw [crossingSymbol, hℓ]
   refine totalSymbol_eq_of_sub_mem _ ?_
   have h := psi_prod_sub_psi_prod_mem_crossingFiltrationInt (P := P)
-    (isReduced_reducedWord w) hω (wordProd_reducedWord w)
+    ((permCoxeterSystem n).isReduced_reducedWord w) hω
+    ((permCoxeterSystem n).wordProd_reducedWord w)
   rwa [hlen] at h
 
 private theorem crossingSymbol_one : crossingSymbol P n 1 = 1 := by
@@ -294,11 +272,12 @@ private theorem crossingSymbol_mul (u v : Equiv.Perm (Fin n)) :
       if (permCoxeterSystem n).length (u * v) =
           (permCoxeterSystem n).length u + (permCoxeterSystem n).length v then
         crossingSymbol P n (u * v) else 0 := by
-  set ω := reducedWord u ++ reducedWord v
+  set ω := (permCoxeterSystem n).reducedWord u ++ (permCoxeterSystem n).reducedWord v
   have hprod : (permCoxeterSystem n).wordProd ω = u * v := by
-    rw [CoxeterSystem.wordProd_append, wordProd_reducedWord, wordProd_reducedWord]
+    rw [CoxeterSystem.wordProd_append, CoxeterSystem.wordProd_reducedWord,
+      CoxeterSystem.wordProd_reducedWord]
   have hlen : (ω.length : ℤ) = (permCoxeterSystem n).length u + (permCoxeterSystem n).length v := by
-    simp [ω, length_reducedWord]
+    simp [ω, CoxeterSystem.length_reducedWord]
   have hsym : crossingSymbol P n u * crossingSymbol P n v =
       totalSymbol _ one_mem_crossingFiltrationInt_one ω.length (ω.map (psi (P := P))).prod := by
     rw [crossingSymbol, crossingSymbol, totalSymbol_mul_totalSymbol _ (psi_prod_reducedWord_mem u)
@@ -307,12 +286,13 @@ private theorem crossingSymbol_mul (u v : Equiv.Perm (Fin n)) :
   rw [hsym]
   split_ifs with h
   · have hred : (permCoxeterSystem n).IsReduced ω :=
-      (isReduced_reducedWord u).append_of_length_mul (isReduced_reducedWord v)
-        (by rwa [wordProd_reducedWord, wordProd_reducedWord])
+      ((permCoxeterSystem n).isReduced_reducedWord u).append_of_length_mul
+        ((permCoxeterSystem n).isReduced_reducedWord v)
+        (by rwa [CoxeterSystem.wordProd_reducedWord, CoxeterSystem.wordProd_reducedWord])
     rw [← crossingSymbol_eq hred, hprod]
   · have hred : ¬(permCoxeterSystem n).IsReduced ω := by
-      rw [CoxeterSystem.IsReduced, hprod, List.length_append, length_reducedWord,
-        length_reducedWord]
+      rw [CoxeterSystem.IsReduced, hprod, List.length_append, CoxeterSystem.length_reducedWord,
+        CoxeterSystem.length_reducedWord]
       exact h
     exact totalSymbol_eq_zero_of_mem _ (psi_prod_mem_crossingFiltrationInt_of_not_isReduced hred)
 
@@ -327,8 +307,8 @@ private theorem crossingSymbol_mul_coeffSymbol (w : Equiv.Perm (Fin n))
     zero_add]
   refine totalSymbol_eq_of_sub_mem _ ?_
   have h := psi_prod_mul_polynomialFamilyMap_sub_mem_crossingFiltrationInt (P := P)
-    (reducedWord w) f
-  rwa [wordProd_reducedWord, length_reducedWord] at h
+    ((permCoxeterSystem n).reducedWord w) f
+  rwa [CoxeterSystem.wordProd_reducedWord, CoxeterSystem.length_reducedWord] at h
 
 variable (P n) in
 /-- The comparison map from the polynomial–nilCoxeter algebra to the associated graded of the
@@ -380,12 +360,8 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm_mem (i : Fin n → I
       gradedPiece (crossingFiltrationInt P n) one_mem_crossingFiltrationInt_one
         ((permCoxeterSystem n).length w) := by
   obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
-  have hmem : orderedProdEval y p * e i * (ω.map (psi (P := P))).prod ∈
-      crossingFiltrationInt P n ω.length := by
-    simpa using SetLike.mul_mem_graded (polynomialFamilyMap_mem_crossingFiltrationInt
-      (Pi.single i p)) (psi_prod_mem_crossingFiltrationInt (P := P) ω)
   rw [toCrossingAssociatedGraded_polynomialNilCoxeterTerm i hω, hω.eq]
-  exact totalSymbol_mem_gradedPiece _ hmem
+  exact totalSymbol_mem_gradedPiece _ _ _
 
 private theorem crossingSymbol_mem_range (w : Equiv.Perm (Fin n)) :
     crossingSymbol P n w ∈ (toCrossingAssociatedGraded P n).range :=
@@ -399,7 +375,8 @@ private theorem coeffSymbol_mem_range (f : (Fin n → I) → MvPolynomial (Fin n
 private theorem totalSymbol_psi_prod_mul_mem_range {m : ℕ} (w : Equiv.Perm (Fin n))
     (hw : (permCoxeterSystem n).length w ≤ m) (q : MvPolynomial (Fin n) k) (i : Fin n → I) :
     totalSymbol _ one_mem_crossingFiltrationInt_one m
-        (((reducedWord w).map (psi (P := P))).prod * orderedProdEval y q * e i) ∈
+        ((((permCoxeterSystem n).reducedWord w).map (psi (P := P))).prod * orderedProdEval y q *
+          e i) ∈
       (toCrossingAssociatedGraded P n).range := by
   have hx : orderedProdEval y q * e i = polynomialFamilyMap P n (Pi.single i q) :=
     (polynomialFamilyMap_single i q).symm
@@ -434,8 +411,8 @@ theorem toCrossingAssociatedGraded_surjective :
     rw [hb, totalSymbol_zero]
     exact zero_mem _
   lift p to ℕ using hp
-  have hspan := crossingFiltration_eq_span (P := P) (n := n) reducedWord
-    isReduced_reducedWord wordProd_reducedWord p
+  have hspan := crossingFiltration_eq_span (P := P) (n := n) (permCoxeterSystem n).reducedWord
+    (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord p
   rw [crossingFiltrationInt_natCast, hspan] at hb
   induction hb using Submodule.span_induction with
   | mem x hx =>

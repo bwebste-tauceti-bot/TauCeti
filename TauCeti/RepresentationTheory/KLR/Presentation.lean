@@ -61,6 +61,23 @@ theorem orderedProdEval_Q_swap {u v : B} (h : Commute u v) (i j : I) :
       fin_cases r <;> fin_cases s <;> first | exact Commute.refl _ | exact h | exact h.symm)]
   exact congrArg (fun x => orderedProdEval x _) (funext fun s => by fin_cases s <;> rfl)
 
+/-- If multiplication by `E` on the left and `X` on the right kills all lower powers of `u`,
+the ordered evaluation of `Q i j` between them is its leading coefficient times the surviving
+power. The second argument must commute with `X`. -/
+theorem mul_orderedProdEval_Q_mul_of_commute {i j : I} {m : ℕ} {E X z u v : B}
+    (ha : A.cartan i j = 1 - m) (hc : Commute v X)
+    (hz : ∀ a ≤ m - 1, E * u ^ a * X = if a = m - 1 then z else 0) :
+    E * orderedProdEval ![u, v] (P.Q i j) * X =
+      (P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • z := by
+  have hΦ := P.map_Q_eq_smul (LinearMap.mulLeftRight k (E, X) ∘ₗ orderedProdEval ![u, v])
+    (fun b => z * v ^ b) ha fun a b hab => by
+      have heval : orderedProdEval ![u, v] (MvPolynomial.X 0 ^ a * MvPolynomial.X 1 ^ b :
+          MvPolynomial (Fin 2) k) = u ^ a * v ^ b := by
+        simp [X_pow_eq_monomial, monomial_mul_monomial, List.ofFn_succ, Finsupp.single_apply]
+      rw [LinearMap.comp_apply, LinearMap.mulLeftRight_apply, heval, ← mul_assoc, mul_assoc,
+        (hc.pow_left b).eq, ← mul_assoc, hz a hab, ite_mul, zero_mul]
+  simpa only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply, pow_zero, mul_one] using hΦ
+
 end Parameters
 
 namespace QuiverHeckeAlgebra

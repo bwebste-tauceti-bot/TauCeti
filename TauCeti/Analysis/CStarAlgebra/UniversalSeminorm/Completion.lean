@@ -26,32 +26,15 @@ namespace TauCeti.CStarAlgebra
 variable {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [StarModule ℂ A]
   (hA : BddAbove (representationSeminorms A))
 
-/-- A copy of the star algebra carrying the universal seminorm. -/
-@[expose] def WithUniversalSeminorm {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A]
+/-- A copy of the star algebra carrying the universal seminorm. Use
+`TauCeti.CStarAlgebra.WithUniversalSeminorm.equiv` to pass to and from the star algebra. -/
+def WithUniversalSeminorm {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A]
     (_ : BddAbove (representationSeminorms A)) : Type _ := A
 
 instance : Ring (WithUniversalSeminorm hA) := inferInstanceAs (Ring A)
 instance : Algebra ℂ (WithUniversalSeminorm hA) := inferInstanceAs (Algebra ℂ A)
 instance : StarRing (WithUniversalSeminorm hA) := inferInstanceAs (StarRing A)
 instance : StarModule ℂ (WithUniversalSeminorm hA) := inferInstanceAs (StarModule ℂ A)
-
-instance : SeminormedAddCommGroup (WithUniversalSeminorm hA) :=
-  @AddGroupSeminorm.toSeminormedAddCommGroup (WithUniversalSeminorm hA) _
-    (universalSeminorm A).toAddGroupSeminorm
-
-instance : SeminormedRing (WithUniversalSeminorm hA) where
-  __ : Ring (WithUniversalSeminorm hA) := inferInstance
-  __ : SeminormedAddCommGroup (WithUniversalSeminorm hA) := inferInstance
-  norm_mul_le x y := universalSeminorm_mul_le (A := A) hA x y
-
-instance : NormedAlgebra ℂ (WithUniversalSeminorm hA) where
-  __ : Algebra ℂ (WithUniversalSeminorm hA) := inferInstance
-  norm_smul_le c x := (map_smul_eq_mul (universalSeminorm A) c x).le
-
-instance : StarAddMonoid (WithUniversalSeminorm hA) := inferInstanceAs (StarAddMonoid A)
-
-instance : NormedStarGroup (WithUniversalSeminorm hA) where
-  norm_star_le x := (universalSeminorm_star (A := A) hA x).le
 
 namespace WithUniversalSeminorm
 
@@ -60,17 +43,43 @@ omit [StarModule ℂ A] in
 def equiv : A ≃⋆ₐ[ℂ] WithUniversalSeminorm hA :=
   StarAlgEquiv.refl ℂ A
 
-omit [StarModule ℂ A] in
-/-- The norm of a core element in the type copy is its universal seminorm. -/
-@[simp]
-theorem norm_equiv (a : A) : ‖equiv hA a‖ = universalSeminorm A a := (rfl)
+end WithUniversalSeminorm
+
+instance : SeminormedAddCommGroup (WithUniversalSeminorm hA) :=
+  ((universalSeminorm A).comp
+    (WithUniversalSeminorm.equiv hA).symm.toAlgEquiv.toLinearMap).toSeminormedAddCommGroup
+
+namespace WithUniversalSeminorm
 
 omit [StarModule ℂ A] in
 /-- The norm on this copy is the universal seminorm of the underlying element. -/
 theorem norm_def (a : WithUniversalSeminorm hA) :
     ‖a‖ = universalSeminorm A ((equiv hA).symm a) := (rfl)
 
+omit [StarModule ℂ A] in
+/-- The norm of a core element in the type copy is its universal seminorm. -/
+@[simp]
+theorem norm_equiv (a : A) : ‖equiv hA a‖ = universalSeminorm A a := by
+  rw [norm_def, StarAlgEquiv.symm_apply_apply]
+
 end WithUniversalSeminorm
+
+open WithUniversalSeminorm (norm_def)
+
+instance : SeminormedRing (WithUniversalSeminorm hA) where
+  __ : Ring (WithUniversalSeminorm hA) := inferInstance
+  __ : SeminormedAddCommGroup (WithUniversalSeminorm hA) := inferInstance
+  norm_mul_le x y := by
+    simpa only [norm_def, map_mul] using universalSeminorm_mul_le hA _ _
+
+instance : NormedAlgebra ℂ (WithUniversalSeminorm hA) where
+  __ : Algebra ℂ (WithUniversalSeminorm hA) := inferInstance
+  norm_smul_le c x := by
+    simpa only [norm_def, map_smul] using (map_smul_eq_mul (universalSeminorm A) c _).le
+
+instance : NormedStarGroup (WithUniversalSeminorm hA) where
+  norm_star_le x := by
+    simpa only [norm_def, map_star] using (universalSeminorm_star hA _).le
 
 /-- Separated completion for the supremum of the Hilbert-space representation seminorms. -/
 def UniversalCompletion : Type _ :=
@@ -80,8 +89,9 @@ namespace UniversalCompletion
 
 instance : CStarAlgebra (UniversalCompletion hA) :=
   letI : CStarAlgebra (Completion (WithUniversalSeminorm hA)) :=
-    { toCStarRing := Completion.cstarRing fun x =>
-        (universalSeminorm_star_mul_self (A := A) hA x).ge
+    { toCStarRing := Completion.cstarRing fun x => by
+        simpa only [WithUniversalSeminorm.norm_def, map_mul, map_star] using
+          (universalSeminorm_star_mul_self hA _).ge
       norm_smul_le := norm_smul_le }
   inferInstanceAs (CStarAlgebra (Completion (WithUniversalSeminorm hA)))
 
@@ -109,14 +119,21 @@ def of : A →⋆ₐ[ℂ] UniversalCompletion hA where
     rw [AlgHomClass.commutes]
     exact (Completion.algebraMap_def (WithUniversalSeminorm hA) ℂ c).symm
 
+/-- The canonical map is the completion coercion of the type copy: `of` and `UniversalCompletion`
+are defined through `Completion`, and this lemma is where the two are identified. -/
+private theorem coe_equiv_eq_of (a : A) :
+    ((e a : Completion (WithUniversalSeminorm hA)) : UniversalCompletion hA) = of hA a := (rfl)
+
 /-- The canonical homomorphism realizes the universal seminorm. -/
 @[simp]
-theorem norm_of (a : A) : ‖of hA a‖ = universalSeminorm A a :=
-  (Completion.norm_coe (e a)).trans (WithUniversalSeminorm.norm_equiv hA a)
+theorem norm_of (a : A) : ‖of hA a‖ = universalSeminorm A a := by
+  rw [← coe_equiv_eq_of, ← WithUniversalSeminorm.norm_equiv hA]
+  exact Completion.norm_coe (e a)
 
 /-- The original star algebra has dense image in the universal completion. -/
-theorem denseRange_of : DenseRange (of hA) :=
-  Completion.denseRange_coe.comp (e).surjective.denseRange (Completion.continuous_coe _)
+theorem denseRange_of : DenseRange (of hA) := by
+  rw [← funext (coe_equiv_eq_of hA)]
+  exact Completion.denseRange_coe.comp (e).surjective.denseRange (Completion.continuous_coe _)
 
 variable {B : Type*} [CStarAlgebra B]
 
@@ -128,7 +145,8 @@ theorem hom_ext {φ ψ : UniversalCompletion hA →⋆ₐ[ℂ] B}
   StarAlgHom.ext (fun a =>
     (denseRange_of hA).induction_on a (isClosed_eq (map_continuous φ) (map_continuous ψ)) heq)
 
-/-- Extend a star homomorphism from the core to the universal completion. -/
+/-- Extend a star homomorphism from the core to the universal completion. By definition this is
+`StarAlgHom.fromCompletion` for the corresponding homomorphism on the type copy. -/
 def extend (φ : A →⋆ₐ[ℂ] B) : UniversalCompletion hA →⋆ₐ[ℂ] B :=
   (φ.comp (e).symm.toStarAlgHom).fromCompletion <|
     AddMonoidHomClass.continuous_of_bound _ 1 fun x => by
@@ -137,8 +155,10 @@ def extend (φ : A →⋆ₐ[ℂ] B) : UniversalCompletion hA →⋆ₐ[ℂ] B :
 
 /-- The extension agrees with the original homomorphism on the dense core. -/
 @[simp]
-theorem extend_of (φ : A →⋆ₐ[ℂ] B) (a : A) : extend hA φ (of hA a) = φ a :=
-  (StarAlgHom.fromCompletion_apply_coe _ _ (e a)).trans (by simp)
+theorem extend_of (φ : A →⋆ₐ[ℂ] B) (a : A) : extend hA φ (of hA a) = φ a := by
+  rw [← coe_equiv_eq_of]
+  -- `extend` is `fromCompletion`, which is evaluated on the completion coercion.
+  exact (StarAlgHom.fromCompletion_apply_coe _ _ (e a)).trans (by simp)
 
 /-- Restriction along the canonical map is a bijection, with inverse given by extension. -/
 def homEquiv : (UniversalCompletion hA →⋆ₐ[ℂ] B) ≃ (A →⋆ₐ[ℂ] B) where

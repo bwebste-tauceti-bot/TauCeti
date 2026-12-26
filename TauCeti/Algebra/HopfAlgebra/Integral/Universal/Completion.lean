@@ -26,7 +26,7 @@ variable {A : Type*} [Ring A] [StarRing A] [HopfAlgebra ℂ A] [StarModule ℂ A
 
 /-- The canonical map from a compact-type algebraic core into its universal completion is
 injective. -/
-theorem universalCompletion_of_injective (h : AlgebraicHaar A) :
+theorem universalCompletionOf_injective (h : AlgebraicHaar A) :
     Function.Injective (UniversalCompletion.of h.bddAbove_representationSeminorms) :=
   (injective_iff_map_eq_zero _).mpr fun a ha =>
     (h.universalSeminorm_eq_zero_iff a).mp (by

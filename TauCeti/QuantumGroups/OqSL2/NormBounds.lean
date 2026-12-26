@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.OqSL2.Star
 public import TauCeti.QuantumGroups.OqSL2.Basis
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 
 /-!

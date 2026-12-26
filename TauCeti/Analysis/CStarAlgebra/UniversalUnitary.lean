@@ -5,10 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import Mathlib.Analysis.CStarAlgebra.Spectrum
-public import Mathlib.Analysis.Normed.Module.Completion
-public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
 public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Completion
@@ -35,8 +31,10 @@ nothing: every vector of a representation on a Hilbert space in any universe lie
 subspace isometric to a Hilbert space in the universe `u`, the closure of its orbit under
 `ℂ[F_ι] : Type u`. So every ⋆-representation of `ℂ[F_ι]` on any Hilbert space, and by the
 Gelfand–Naimark theorem every unital ⋆-homomorphism into any unital C⋆-algebra, is bounded by the
-universal seminorm (`UniversalUnitaryCStarAlgebra.norm_apply_le_universalSeminorm`). Since every
+universal seminorm (`TauCeti.CStarAlgebra.norm_apply_le_universalSeminorm`). Since every
 group element acts unitarily, the supremum is bounded by the `ℓ¹` norm of the coefficients.
+The seminorm is `TauCeti.CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι))`, and its
+general properties apply through `UniversalUnitaryCStarAlgebra.bddAbove_representationSeminorms`.
 
 The completion `UniversalUnitaryCStarAlgebra ι` is a unital C⋆-algebra. Its generators
 `UniversalUnitaryCStarAlgebra.generator i` are unitaries, and it has the universal property:
@@ -47,20 +45,18 @@ would lose the universal property.
 
 ## Main definitions
 
-* `TauCeti.UniversalUnitaryCStarAlgebra.universalSeminorm`: the universal C⋆-seminorm on
-  `ℂ[F_ι]`.
-* `TauCeti.UniversalUnitaryCStarAlgebra ι`: its completion, a unital C⋆-algebra; for `ι = ℕ`
-  this is `C*(F_∞)`.
+* `TauCeti.UniversalUnitaryCStarAlgebra ι`: the completion of `ℂ[F_ι]` in the universal
+  C⋆-seminorm, a unital C⋆-algebra; for `ι = ℕ` this is `C*(F_∞)`.
 * `TauCeti.UniversalUnitaryCStarAlgebra.generator`: the unitary generators.
 * `TauCeti.UniversalUnitaryCStarAlgebra.lift`: unital ⋆-homomorphisms into a unital C⋆-algebra
   `B` are the families of unitaries of `B` indexed by `ι`.
 
 ## Main statements
 
-* `TauCeti.UniversalUnitaryCStarAlgebra.norm_apply_le_universalSeminorm`: every unital
-  ⋆-homomorphism from `ℂ[F_ι]` into a unital C⋆-algebra is bounded by the universal seminorm.
-* `TauCeti.UniversalUnitaryCStarAlgebra.universalSeminorm_le_iff`: the universal seminorm is the
-  least bound for the representations on Hilbert spaces in the universe of `ι`.
+* `TauCeti.UniversalUnitaryCStarAlgebra.bddAbove_representationSeminorms`: the representation
+  seminorms of `ℂ[F_ι]` are bounded above, so that the universal seminorm is their least bound.
+* `TauCeti.UniversalUnitaryCStarAlgebra.universalSeminorm_le_sum_norm_coeff`: the universal
+  seminorm is bounded by the `ℓ¹` norm of the coefficients.
 * `TauCeti.UniversalUnitaryCStarAlgebra.lift_generator` and
   `TauCeti.UniversalUnitaryCStarAlgebra.hom_ext`: the universal property.
 * `TauCeti.UniversalUnitaryCStarAlgebra.topologicalClosure_adjoin_range_generator`: the
@@ -94,65 +90,12 @@ theorem bddAbove_representationSeminorms :
     ⟨x.coeff.sum (fun _ r => ‖r‖),
       fun _ _ _ _ ρ => norm_starAlgHom_apply_le_sum_norm_coeff ρ x⟩
 
-variable (ι) in
-/-- The universal C⋆-seminorm `‖x‖ᵤ = sup ‖ρ x‖` on the group algebra `ℂ[F_ι]`: the supremum of
-the norms of the unitary representations of the free group `F_ι` on Hilbert spaces in the
-universe of `ι`. Its completion is `UniversalUnitaryCStarAlgebra ι`. -/
-def universalSeminorm : Seminorm ℂ (MonoidAlgebra ℂ (FreeGroup ι)) :=
-  CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι))
-
-/-- The free-group seminorm is the shared universal representation seminorm. -/
-theorem universalSeminorm_def :
-    universalSeminorm ι = CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι)) := (rfl)
-
-/-- **The universal seminorm bounds every unital ⋆-homomorphism** from `ℂ[F_ι]` into a unital
-C⋆-algebra in any universe: compose with a faithful representation (Gelfand–Naimark), which is
-isometric. -/
-theorem norm_apply_le_universalSeminorm {B : Type w} [CStarAlgebra B]
-    (φ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] B) (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    ‖φ x‖ ≤ universalSeminorm ι x :=
-  CStarAlgebra.norm_apply_le_universalSeminorm bddAbove_representationSeminorms φ x
-
-/-- The universal seminorm is the least bound for the unitary representations of `F_ι` on
-Hilbert spaces in the universe of `ι`. -/
-theorem universalSeminorm_le_iff {x : MonoidAlgebra ℂ (FreeGroup ι)} {c : ℝ} :
-    universalSeminorm ι x ≤ c ↔
-      ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-        (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H)), ‖ρ x‖ ≤ c :=
-  CStarAlgebra.universalSeminorm_le_iff bddAbove_representationSeminorms
-
-/-- The trivial character ensures that the unit has universal seminorm one. -/
-@[simp]
-theorem universalSeminorm_one : universalSeminorm ι 1 = 1 :=
-  CStarAlgebra.universalSeminorm_one bddAbove_representationSeminorms
-    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ))
-
-/-- The universal seminorm restricts to the usual absolute value on complex scalars. -/
-theorem universalSeminorm_algebraMap (z : ℂ) :
-    universalSeminorm ι (algebraMap ℂ (MonoidAlgebra ℂ (FreeGroup ι)) z) = ‖z‖ :=
-  CStarAlgebra.universalSeminorm_algebraMap bddAbove_representationSeminorms
-    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ)) z
-
-/-- The universal seminorm is bounded by the `ℓ¹` norm of the coefficients. -/
+/-- The universal seminorm on `ℂ[F_ι]` is bounded by the `ℓ¹` norm of the coefficients. -/
 theorem universalSeminorm_le_sum_norm_coeff (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    universalSeminorm ι x ≤ x.coeff.sum fun _ r => ‖r‖ :=
-  universalSeminorm_le_iff.2 fun _ _ _ _ ρ => norm_starAlgHom_apply_le_sum_norm_coeff ρ x
-
-/-- The universal seminorm is submultiplicative. -/
-theorem universalSeminorm_mul_le (x y : MonoidAlgebra ℂ (FreeGroup ι)) :
-    universalSeminorm ι (x * y) ≤ universalSeminorm ι x * universalSeminorm ι y :=
-  CStarAlgebra.universalSeminorm_mul_le bddAbove_representationSeminorms x y
-
-/-- The universal seminorm is invariant under the involution. -/
-@[simp]
-theorem universalSeminorm_star (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    universalSeminorm ι (star x) = universalSeminorm ι x :=
-  CStarAlgebra.universalSeminorm_star bddAbove_representationSeminorms x
-
-/-- The universal seminorm satisfies the C⋆-identity `‖x⋆ * x‖ᵤ = ‖x‖ᵤ * ‖x‖ᵤ`. -/
-theorem universalSeminorm_star_mul_self (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    universalSeminorm ι (star x * x) = universalSeminorm ι x * universalSeminorm ι x :=
-  CStarAlgebra.universalSeminorm_star_mul_self bddAbove_representationSeminorms x
+    CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι)) x ≤
+      x.coeff.sum fun _ r => ‖r‖ :=
+  (CStarAlgebra.universalSeminorm_le_iff bddAbove_representationSeminorms).2
+    fun _ _ _ _ ρ => norm_starAlgHom_apply_le_sum_norm_coeff ρ x
 
 end UniversalUnitaryCStarAlgebra
 

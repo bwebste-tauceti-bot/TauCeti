@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Cohomology
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Induced.DegreeOne
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.TensorProduct

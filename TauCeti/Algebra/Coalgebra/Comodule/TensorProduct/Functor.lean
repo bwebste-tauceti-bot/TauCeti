@@ -78,8 +78,9 @@ noncomputable def tensorLeftFunctorObjComm (M N : ComoduleCat.{u, v, w} R C) :
       exact Comodule.tensorCombine_comm _ _
 
 /-- The isomorphism `M ⊗ N ≅ N ⊗ M` sends `m ⊗ n` to `n ⊗ m`. -/
+@[simp]
 theorem tensorLeftFunctorObjComm_hom_apply (M N : ComoduleCat.{u, v, w} R C) (m : M) (n : N) :
-    (tensorLeftFunctorObjComm M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m := by
+    dsimp% (tensorLeftFunctorObjComm M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m := by
   rw [tensorLeftFunctorObjComm]
   exact TensorProduct.comm_tmul R M N m n
 
@@ -89,6 +90,16 @@ theorem tensorLeftFunctorObjComm_symm (M N : ComoduleCat.{u, v, w} R C) :
     (tensorLeftFunctorObjComm M N).symm = tensorLeftFunctorObjComm N M := by
   rw [tensorLeftFunctorObjComm, tensorLeftFunctorObjComm]
   rfl
+
+/-- The tensor swap carries a map on the second factor to the same map on the first factor. -/
+@[reassoc]
+theorem tensorLeftFunctorObjComm_naturality (M : ComoduleCat.{u, v, w} R C)
+    {N N' : ComoduleCat.{u, v, w} R C} (g : N ⟶ N') :
+    (tensorLeftFunctor M).map g ≫ (tensorLeftFunctorObjComm M N').hom =
+      (tensorLeftFunctorObjComm M N).hom ≫ Comodule.Hom.tensorMap g (𝟙 M) := by
+  apply Comodule.Hom.toLinearMap_injective
+  rw [tensorLeftFunctorObjComm, tensorLeftFunctorObjComm]
+  exact (TensorProduct.map_comp_comm_eq g.toLinearMap (LinearMap.id : M →ₗ[R] M)).symm
 
 end CommSemiring
 

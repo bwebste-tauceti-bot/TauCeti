@@ -19,8 +19,8 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 Let `B → G` be a homomorphism of flat affine groups over a commutative ring, and let `V` be a
 representation of `B`. In degree one, vanishing of cohomology passes from `V` to the induced
 representation without any condition on the higher derived functors of induction: if
-`H¹(B, V) = 0`, then `H¹(G, Ind V) = 0`. Over a field, the tensor identity gives the same statement
-with coefficients: if `H¹(B, X ⊗ V) = 0` for a representation `X` of `G`, then
+`H¹(B, V) = 0`, then `H¹(G, Ind V) = 0`. For a flat tensor factor, the tensor identity gives the
+same statement with coefficients: if `H¹(B, X ⊗ V) = 0` for a representation `X` of `G`, then
 `H¹(G, X ⊗ Ind V) = 0`.
 
 In terms of the spectral sequence `Hⁱ(G, Rʲ Ind V) ⇒ Hⁱ⁺ʲ(B, V)`, this is the injectivity of the
@@ -60,21 +60,17 @@ private theorem exists_fixed_inducedMap_eq
     (q : fixedSubcomodule R C (induced f.toCoalgHom S.X₃)) :
     ∃ t : fixedSubcomodule R C (induced f.toCoalgHom S.X₂),
       inducedMap f.toCoalgHom S.g t = (q : induced f.toCoalgHom S.X₃) := by
-  -- Frobenius reciprocity identifies the map with `S₂ᴮ → S₃ᴮ`.
-  obtain ⟨z, hz⟩ : ∃ z : fixedSubcomodule R D S.X₂,
-      S.g (z : S.X₂) = f.fixedInducedEquiv S.X₃ q := by
-    obtain ⟨z, hz⟩ :=
-      (shortExact_map_fixedFunctor.{u, w, max u v y} R D S hS hV).moduleCat_surjective_g
-        (f.fixedInducedEquiv S.X₃ q)
-    exact ⟨z, (ComoduleCat.coe_fixedFunctor_map_hom_apply R D S.g z).symm.trans
-      (congrArg Subtype.val hz)⟩
-  have hq := congrArg (fun t ↦ (t.val : S.X₃ ⊗[R] C))
-    ((f.fixedInducedEquiv S.X₃).symm_apply_apply q)
-  -- Both sides are the tensor `S.g z ⊗ 1` in `S₃ ⊗ C`.
-  refine ⟨(f.fixedInducedEquiv S.X₂).symm z, Subtype.ext
-    ((coe_inducedMap_apply f.toCoalgHom S.g _).trans (Eq.trans ?_ hq))⟩
-  rw [coe_fixedInducedEquiv_symm_apply, LinearMap.rTensor_tmul]
-  exact (congrArg (· ⊗ₜ[R] (1 : C)) hz).trans (coe_fixedInducedEquiv_symm_apply f _).symm
+  let ind := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
+  let e : ind ⋙ ComoduleCat.fixedFunctor R C ≅ ComoduleCat.fixedFunctor R D :=
+    f.inducedCompFixedFunctorIso.{u, v, w, max u w y}
+  let : Epi ((ComoduleCat.fixedFunctor R D).map S.g) :=
+    (shortExact_map_fixedFunctor.{u, w, max u v y} R D S hS hV).epi_g
+  have hep : Epi ((ind ⋙ ComoduleCat.fixedFunctor R C).map S.g) := by
+    rw [← NatIso.naturality_2 e S.g]
+    infer_instance
+  obtain ⟨t, ht⟩ := (ModuleCat.epi_iff_surjective _).1 hep q
+  exact ⟨t, (ComoduleCat.coe_fixedFunctor_map_hom_apply R C (ind.map S.g) t).symm.trans
+    (congrArg Subtype.val ht)⟩
 
 /-- **Induction preserves the vanishing of first cohomology.** If `H¹(B, V) = 0` for a
 representation `V` of `B`, then `H¹(G, Ind V) = 0`. No acyclicity of `V` for induction is
@@ -125,23 +121,23 @@ theorem isZero_cohomology_one_induced (V : ComoduleCat.{u, w, max u v w y} R D)
 
 end Ring
 
-section Field
+section Tensor
 
-variable {k : Type u} [Field k] {G : Type v} [Ring G] [HopfAlgebra k G]
-  {B : Type w} [CommRing B] [HopfAlgebra k B] (p : G →ₐc[k] B)
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [HopfAlgebra R C] [Module.Flat R C]
+  {D : Type w} [Semiring D] [Bialgebra R D] [Module.Flat R D] (f : C →ₐc[R] D)
 
 /-- **The tensor form in degree one.** If `H¹(B, X ⊗ V) = 0` for a representation `X` of `G` and a
-representation `V` of `B`, then `H¹(G, X ⊗ Ind V) = 0`. -/
-theorem isZero_cohomology_one_tensor_induced (X : ComoduleCat.{u, v, max u v w y} k G)
-    (V : ComoduleCat.{u, w, max u v w y} k B)
-    (hV : IsZero (cohomology.{u, w, max u v w y} k B ((ComoduleCat.tensorLeftFunctor
-      ((ComoduleCat.corestrict p.toCoalgHom).obj X)).obj V) 1)) :
-    IsZero (cohomology.{u, v, max u v w y} k G ((ComoduleCat.tensorLeftFunctor X).obj
-      ((ComoduleCat.inducedFunctor p.toCoalgHom).obj V)) 1) :=
-  (p.isZero_cohomology_one_induced.{u, v, w, y} _ hV).of_iso
-    ((cohomologyFunctor.{u, v, max u v w y} k G 1).mapIso
-      ((p.inducedTensorLeftIso.{u, v, w, y} X).app V))
+representation `V` of `B`, and `X` is flat over the base ring, then `H¹(G, X ⊗ Ind V) = 0`. -/
+theorem isZero_cohomology_one_tensor_induced (X : ComoduleCat.{u, v, max u v w y} R C)
+    [Module.Flat R X] (V : ComoduleCat.{u, w, max u v w y} R D)
+    (hV : IsZero (cohomology.{u, w, max u v w y} R D ((ComoduleCat.tensorLeftFunctor
+      ((ComoduleCat.corestrict f.toCoalgHom).obj X)).obj V) 1)) :
+    IsZero (cohomology.{u, v, max u v w y} R C ((ComoduleCat.tensorLeftFunctor X).obj
+      ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V)) 1) :=
+  (f.isZero_cohomology_one_induced.{u, v, w, y} _ hV).of_iso
+    ((cohomologyFunctor.{u, v, max u v w y} R C 1).mapIso
+      ((f.inducedTensorLeftIso.{u, v, w, y} X).app V))
 
-end Field
+end Tensor
 
 end BialgHom

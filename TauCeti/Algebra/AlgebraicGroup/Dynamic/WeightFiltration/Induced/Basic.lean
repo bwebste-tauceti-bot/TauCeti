@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
+public import Mathlib.Topology.Connected.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 
 /-!
 # Weights of a representation induced from a character of a dynamic parabolic
@@ -23,11 +23,6 @@ For a split reductive group and a cocharacter `l` that is negative on the positi
 the Borel subgroup `B⁻` opposite to the positive one. The statement then says that the weights of
 `∇(χ) = Ind_{B⁻}^G χ` are bounded above by `χ` when paired with `-l`.
 
-If moreover a rational point of `G` conjugates `l` to its opposite `t ↦ l(t⁻¹)`, then the weights
-of `l` on every representation of `G` are symmetric about zero. So the weights of `l` on
-`Ind_{P(l)}^G χ` lie between `n` and `-n`. For a split reductive group, a representative of the
-longest element `w₀` of the Weyl group is such a point for `l = -2ρ^∨`.
-
 ## Main results
 
 * `BialgHom.weightFiltration_leftWeightSubcomodule_eq_top`: the lower bound for the weights of
@@ -35,8 +30,6 @@ longest element `w₀` of the Weyl group is such a point for `l = -2ρ^∨`.
   values on the products of points of `B` and of the opposite dynamic parabolic `P(l⁻¹)`.
 * `BialgHom.weightFiltration_leftWeightSubcomodule_parabolic_eq_top`: the lower bound for a
   character of `P(l)`.
-* `BialgHom.weightFiltration_eq_bot_of_conjCocharacter_eq_oppositeCocharacter`: if a rational point
-  conjugates `l` to its opposite, a lower bound `a` for the weights gives the upper bound `-a`.
 
 ## References
 
@@ -98,32 +91,6 @@ theorem weightFiltration_leftWeightSubcomodule_eq_top {l : H →ₐc[R] LaurentP
     LinearMap.comp_apply, hχt, LinearMap.lTensor_tmul, hgt, TensorProduct.tmul_zero]
 
 end Ring
-
-section Reversal
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  {l : H →ₐc[R] LaurentPolynomial R} {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
-
-/-- **Symmetry of the weights.** If a rational point of `G` conjugates the cocharacter `l` to its
-opposite and every weight of `l` on a representation `V` of `G` is at least `a`, then every weight
-is at most `-a`. -/
-theorem weightFiltration_eq_bot_of_conjCocharacter_eq_oppositeCocharacter
-    {g : WithConv (H →ₐ[R] R)} (hg : l.conjCocharacter g = l.oppositeCocharacter) {a b : ℤ}
-    (ha : l.weightFiltration V a = ⊤) (hb : -a < b) : l.weightFiltration V b = ⊥ := by
-  rw [weightFiltration_def, iSup₂_eq_bot]
-  refine fun i hi ↦ (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
-  have htop : l.oppositeCocharacter.weightFiltration V a = ⊤ := by
-    rw [← hg, ← map_weightFiltration_basePointsRepresentation, ha, Submodule.map_top,
-      LinearMap.range_eq_top]
-    exact (Representation.apply_bijective (basePointsRepresentation V) g).surjective
-  -- A vector of weight `i` for `l` has weight `-i < a` for the opposite of `l`.
-  have hv' : v ∈ l.oppositeCocharacter.cocharacterWeightSpace V (-i) := by
-    rwa [cocharacterWeightSpace_oppositeCocharacter, neg_neg]
-  rw [← l.oppositeCocharacter.cocharacterWeightProj_of_mem hv']
-  exact l.oppositeCocharacter.mem_weightFiltration_iff.mp (htop ▸ Submodule.mem_top) (-i)
-    (by omega)
-
-end Reversal
 
 section Parabolic
 

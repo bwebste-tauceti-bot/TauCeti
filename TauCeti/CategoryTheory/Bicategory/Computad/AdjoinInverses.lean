@@ -117,6 +117,17 @@ theorem isIso_map_comp {D : Type u₃} [Bicategory.{w₃, v₃} D] [∀ a b : D,
     [IsIso (M.map F)] : IsIso (M.map (F.comp G)) :=
   (M.map_comp F G).symm ▸ inferInstanceAs (IsIso ((G.mapFunctor _ _).mapMatrix.map (M.map F)))
 
+/-- The inverse of a matrix mapped by a composite is the entrywise image of the first inverse. -/
+theorem inv_map_comp {D : Type u₃} [Bicategory.{w₃, v₃} D] [∀ a b : D, Preadditive (a ⟶ b)]
+    (F : PrelaxFunctor (S.LinearFree R) C) (G : PrelaxFunctor C D) [G.LocallyAdditive]
+    [IsIso (M.map F)] :
+    haveI := M.isIso_map_comp F G
+    inv (M.map (F.comp G)) = (G.mapFunctor _ _).mapMatrix.map (inv (M.map F)) := by
+  let H := (G.mapFunctor (F.obj ⟨⟨M.dom⟩⟩) (F.obj ⟨⟨M.cod⟩⟩)).mapMatrix
+  have h := (@IsIso.inv_eq_inv _ _ _ _ _ _ (M.isIso_map_comp F G)
+    (H.map_isIso (M.map F))).mpr (M.map_comp F G)
+  exact h.trans (H.map_inv (M.map F)).symm
+
 open Limits in
 /-- If the hom-category of the target has finite biproducts, a matrix of `2`-morphisms is sent to an
 invertible matrix exactly when the `2`-morphism between biproducts with these components is
@@ -341,6 +352,8 @@ def adjoinInversesInterpretationEquiv (rels : S.LinearRelations R) :
     obtain ⟨h, h'⟩ := I.val.satisfies_adjoinInversesRelations_iff.1 I.property
     exact ⟨h, fun j ↦ ⟨I.val.inverseMatrix j, h' j⟩⟩⟩
   invFun I := have := I.property.2; ⟨I.val.extendInverses M, by
+    -- Restricting the extension recovers I.val definitionally. Its inverse matrix reduces
+    -- entrywise via inverseMatrix and the branch of extendInverses for each new cell.
     exact (Interpretation.satisfies_adjoinInversesRelations_iff _).2 ⟨I.property.1,
       fun j ↦ ⟨IsIso.hom_inv_id ((M j).map (I.val.linearLift R).toPrelaxFunctor),
         IsIso.inv_hom_id ((M j).map (I.val.linearLift R).toPrelaxFunctor)⟩⟩⟩
@@ -466,6 +479,8 @@ inverses adjoined sends each matrix `M j` to an invertible matrix. -/
 instance isIso_map_adjoinInversesFunctor_comp (j : J) :
     IsIso ((M j).map ((quotientFunctor rels).comp
       ((adjoinInversesFunctor M rels).comp G)).toPrelaxFunctor) :=
+  -- The underlying prelax composite is definitionally associative, and toPrelaxFunctor
+  -- of a strict composite is definitionally the composite of the underlying prelax functors.
   (M j).isIso_map_comp ((quotientFunctor rels).comp
     (adjoinInversesFunctor M rels)).toPrelaxFunctor G.toPrelaxFunctor
 
@@ -476,14 +491,10 @@ theorem map₂_cell_inr (j : J) (k : (M j).κ) (i : (M j).ι) :
       inv ((M j).map ((quotientFunctor rels).comp
         ((adjoinInversesFunctor M rels).comp G)).toPrelaxFunctor) k i := by
   let F := ((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).toPrelaxFunctor
-  have : IsIso ((M j).map (F.comp G.toPrelaxFunctor)) := (M j).isIso_map_comp F G.toPrelaxFunctor
-  have h : (M j).map (F.comp G.toPrelaxFunctor) ≫
-      (G.mapFunctor _ _).mapMatrix.map (inv ((M j).map F)) = 𝟙 _ :=
-    (congrArg (· ≫ _) ((M j).map_comp F G.toPrelaxFunctor)).trans <|
-      ((G.mapFunctor _ _).mapMatrix.map_comp _ _).symm.trans <|
-        (congrArg _ (IsIso.hom_inv_id _)).trans ((G.mapFunctor _ _).mapMatrix.map_id _)
+  -- F.comp G.toPrelaxFunctor is the underlying prelax composite in the goal by the
+  -- definitional associativity and projection used in isIso_map_adjoinInversesFunctor_comp.
   exact (congrArg G.map₂ (inv_map_adjoinInverses_apply M rels j k i)).symm.trans
-    congr($(IsIso.inv_eq_of_hom_inv_id h) k i).symm
+    congr($((M j).inv_map_comp F G.toPrelaxFunctor) k i).symm
 
 end Restriction
 
